@@ -1,5 +1,6 @@
-from fastapi import APIRouter, UploadFile, File, Form
+from fastapi import APIRouter, Request, UploadFile, File, Form
 from app.agent.graph import get_agent
+from app.limiter import limiter, UPLOAD_RATE_LIMIT
 import PyPDF2
 import docx
 import io
@@ -21,7 +22,9 @@ def extract_text_from_docx(content: bytes) -> str:
 
 
 @router.post("/")
+@limiter.limit(UPLOAD_RATE_LIMIT)
 async def upload_file(
+    request: Request,
     file: UploadFile = File(...),
     message: str = Form(default="Resume este documento"),
     session_id: str = Form(default="default")

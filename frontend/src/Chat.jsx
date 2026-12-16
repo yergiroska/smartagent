@@ -5,6 +5,16 @@ import remarkGfm from "remark-gfm"
 
 const SESSION_ID = crypto.randomUUID()
 
+// Mensaje de error para el usuario.
+// Si el backend responde 429 (límite de peticiones superado), muestra su mensaje;
+// en cualquier otro caso, el mensaje genérico que se pase.
+const getErrorMessage = (error, fallback) => {
+    if (error.response?.status === 429) {
+        return error.response.data?.detail || "Has superado el límite de peticiones. Espera un poco e inténtalo de nuevo."
+    }
+    return fallback
+}
+
 export default function Chat() {
     const [messages, setMessages] = useState([])
     const [input, setInput] = useState("")
@@ -72,10 +82,12 @@ export default function Chat() {
             setSelectedFile(null)
             try {
                 const res = await axios.post(`${import.meta.env.VITE_API_URL}/upload/`, formData)
-                setMessages(prev => [...prev, { role: "agent", content: res.data.response }])
+                // El backend devuelve "error" (en vez de "response") si el formato no es válido
+                // o si no se pudo extraer texto del documento
+                setMessages(prev => [...prev, { role: "agent", content: res.data.response || res.data.error || "Error al procesar el documento." }])
                 fetchConversations()
             } catch (error) {
-                setMessages(prev => [...prev, { role: "agent", content: "Error al procesar el documento." }])
+                setMessages(prev => [...prev, { role: "agent", content: getErrorMessage(error, "Error al procesar el documento.") }])
             } finally {
                 setLoading(false)
             }
@@ -94,7 +106,7 @@ export default function Chat() {
             setMessages(prev => [...prev, { role: "agent", content: res.data.response }])
             fetchConversations()
         } catch (error) {
-            setMessages(prev => [...prev, { role: "agent", content: "Error al conectar con el agente." }])
+            setMessages(prev => [...prev, { role: "agent", content: getErrorMessage(error, "Error al conectar con el agente.") }])
         } finally {
             setLoading(false)
         }
