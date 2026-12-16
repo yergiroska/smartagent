@@ -1,0 +1,6 @@
+# Solo para probar en local: publica el frontend en http://localhost:8080
+# En el servidor NO se usa (allí entra el tráfico por el Caddy principal)
+services:
+  frontend:
+    ports:
+      - "8080:80"

@@ -1,0 +1,27 @@
+{
+	# Confiar en la IP del visitante que envía el Caddy principal
+	# (necesario para que el rate limit del backend cuente por persona)
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	# Tamaño máximo de las peticiones (subida de PDF/DOCX)
+	request_body {
+		max_size 20MB
+	}
+
+	# Todo lo que empiece por /api va al backend, quitando el prefijo /api
+	# Ejemplo: /api/chat/ → backend:8000/chat/
+	handle_path /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# El resto: los archivos de React
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
